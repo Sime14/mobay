@@ -1,6 +1,6 @@
 # Mobay
 
-Search movies, TV series and anime by title, person, genre or plot. Built with Next.js.
+Search movies, TV series and anime by title, person, genre or plot, or describe what you feel like watching ("a cozy series about friends running a restaurant") and get matching titles. Built with Next.js.
 
 ## Getting started
 
@@ -47,3 +47,22 @@ TMDB_API_KEY=<your key> npm run update-data
 After refreshing, commit the files in `Data/tmdb/` and `Data/anilist/` so the deployed site serves them.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+
+## Describe what you want to watch
+
+The box at the top of the page takes a free-text description and matches it against plot summaries by meaning. It needs no API key: a small embedding model (`Xenova/all-MiniLM-L6-v2`, about 23 MB) runs on the server, in `/api/describe`.
+
+- `Data/models/` holds the model, so the deployed site never downloads it.
+- `Data/embeddings/` holds one vector per title (about 25 MB).
+- Words like "series", "after 2010", "80s" or "rated 7+" become filters.
+- The first search after the server starts takes a few seconds while the model loads; later ones take well under a second.
+- If the vectors are missing, it falls back to matching the words you typed.
+
+After `npm run update-data`, rebuild the vectors and commit them:
+
+```bash
+npm run build-embeddings
+```
+
+This takes about 25 minutes for 66,000 titles. It only needs a normal Node server (or Vercel); a static-only host can't run it.

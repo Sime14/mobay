@@ -9,6 +9,12 @@ interface SearchResponse {
   query: string;
 }
 
+interface DescribeResponse {
+  results: Title[];
+  mode: 'semantic' | 'keyword';
+  understood: string[];
+}
+
 interface FiltersResponse {
   genres: string[];
   years: string[];
@@ -58,6 +64,13 @@ const SORT_OPTIONS = [
   { value: 'gross', label: 'Box office' },
 ];
 
+const DESCRIBE_EXAMPLES = [
+  'A slow, melancholic sci-fi about memory and loss',
+  'Cozy anime to unwind with after a long day',
+  'Twisty crime series where nobody can be trusted',
+  'Funny heist movie with a great ensemble cast',
+];
+
 const POPULAR_GENRES = ['Action', 'Comedy', 'Drama', 'Horror', 'Sci-Fi', 'Romance', 'Thriller', 'Animation'];
 
 // Format large numbers (e.g. 3000000 -> "3.0M")
@@ -104,6 +117,10 @@ export default function Home() {
   // Bumped on each new search (not "Show more") so the grid fades in again
   const [resultsKey, setResultsKey] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
+  // "Describe" mode: the text the user wrote, and why each title was picked
+  const [description, setDescription] = useState('');
+  const [described, setDescribed] = useState<{ text: string; mode: 'semantic' | 'keyword'; understood: string[] } | null>(null);
+  const [describing, setDescribing] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   // Only the latest search may update the results, even if an older one finishes later
   const latestRequest = useRef(0);
@@ -138,6 +155,7 @@ export default function Home() {
 
     const requestId = ++latestRequest.current;
     setError('');
+    setDescribed(null);
     if (append) setLoadingMore(true);
     else setLoading(true);
 
@@ -194,6 +212,46 @@ export default function Home() {
       // Storage can be blocked; the theme still changes for this visit
     }
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
+  };
+
+  const runDescribe = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setDescription(trimmed);
+    const requestId = ++latestRequest.current;
+    setError('');
+    setDescribing(true);
+    setLoading(true);
+    try {
+      const response = await fetch('/api/describe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description: trimmed }),
+      });
+      if (!response.ok) throw new Error('Could not find matches. Please try again.');
+      const data: DescribeResponse = await response.json();
+      if (requestId !== latestRequest.current) return;
+      setTitles(data.results);
+      setTotal(data.results.length);
+      setDescribed({ text: trimmed, mode: data.mode, understood: data.understood });
+      setShown(EMPTY_SEARCH);
+      setResultsKey(k => k + 1);
+    } catch (err) {
+      if (requestId !== latestRequest.current) return;
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setTitles([]);
+      setTotal(0);
+    } finally {
+      if (requestId === latestRequest.current) {
+        setLoading(false);
+        setDescribing(false);
+      }
+    }
+  };
+
+  const handleDescribe = (e: FormEvent) => {
+    e.preventDefault();
+    runDescribe(description);
   };
 
   const handleSearch = (e: FormEvent) => {
@@ -299,6 +357,38 @@ export default function Home() {
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <form onSubmit={handleDescribe} className="panel mb-6">
+          <label htmlFor="describe" className="block text-sm font-semibold text-main mb-2">
+            Describe what you want to watch
+          </label>
+          <textarea
+            id="describe"
+            value={description}
+            onChange={e => setDescription(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                runDescribe(description);
+              }
+            }}
+            maxLength={500}
+            placeholder="e.g. a feel-good movie about friends road-tripping across Europe, nothing too old"
+            className="describe-input"
+          />
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            <div className="flex-1 min-w-0 flex flex-wrap gap-2">
+              {DESCRIBE_EXAMPLES.map(example => (
+                <button key={example} type="button" className="chip" onClick={() => runDescribe(example)}>
+                  {example}
+                </button>
+              ))}
+            </div>
+            <button type="submit" className="btn" disabled={describing || !description.trim()}>
+              {describing ? 'Finding…' : 'Find it'}
+            </button>
+          </div>
+        </form>
+
         {/* Quick links and genres */}
         <div className="flex items-center gap-3 mb-6">
           <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar">
@@ -407,11 +497,23 @@ export default function Home() {
         )}
 
         <div className="flex items-baseline justify-between gap-4 mb-5">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-main truncate">{describeSearch(shown)}</h1>
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-main truncate">
+            {described ? 'Matches for your description' : describeSearch(shown)}
+          </h1>
           {!loading && total > 0 && (
             <span className="text-sm text-muted flex-shrink-0">{total.toLocaleString()} titles</span>
           )}
         </div>
+
+        {described && !loading && (
+          <p className="text-sm text-muted mb-5">
+            {described.mode === 'keyword'
+              ? 'Matched on the words you used.'
+              : described.understood.length > 0
+                ? `Looking for: ${described.understood.join(' · ')}`
+                : ''}
+          </p>
+        )}
 
         {error ? (
           <div className="py-24 text-center">
@@ -442,10 +544,15 @@ export default function Home() {
           <>
             <div key={resultsKey} className="title-grid fade-in">
               {titles.map((title, i) => (
-                <TitleCard key={title.id} title={title} showType={!shown.type} priority={i < FIRST_ROW} />
+                <TitleCard
+                  key={title.id}
+                  title={title}
+                  showType={!shown.type}
+                  priority={i < FIRST_ROW}
+                />
               ))}
             </div>
-            {titles.length < total && shown.limit < MAX_RESULTS && (
+            {!described && titles.length < total && shown.limit < MAX_RESULTS && (
               <div className="mt-12 text-center">
                 <button type="button" onClick={showMore} disabled={loadingMore} className="btn-ghost">
                   {loadingMore ? 'Loading…' : 'Show more'}
