@@ -19,7 +19,9 @@ const nextConfig: NextConfig = {
       // the live site can't load the model and falls back to matching words.
       "./node_modules/onnxruntime-node/package.json",
       "./node_modules/onnxruntime-node/dist/**",
-      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**",
+      // By name: installing on Linux also downloads ~300 MB of graphics-card libraries here
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
       "./node_modules/onnxruntime-common/**",
     ],
   },
@@ -30,6 +32,7 @@ const nextConfig: NextConfig = {
       "./.git/**",
       "./node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
       "./node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*providers*",
       "./node_modules/onnxruntime-web/**",
       "./node_modules/typescript/**",
     ],
