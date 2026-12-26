@@ -169,21 +169,22 @@ function mergeCatalogs(base: Title[], extra: Title[]): Title[] {
 }
 
 let cache: IndexedTitle[] | null = null;
-let cacheTimestamp = 0;
-const CACHE_DURATION = 1000 * 60 * 60; // 1 hour
+let byId: Map<string, Title> | null = null;
 
+// The files only change with a new deployment, so they are read once per server
 export function loadCatalog(): IndexedTitle[] {
-    if (cache && Date.now() - cacheTimestamp < CACHE_DURATION) {
-        return cache;
-    }
-
+    if (cache) return cache;
     try {
         const extra = CATALOG_FILES.flatMap(loadCatalogFile);
         cache = mergeCatalogs(loadCsvTitles(), extra).map(index);
-        cacheTimestamp = Date.now();
         return cache;
     } catch (error) {
         console.error('Error loading catalog:', error);
         return [];
     }
+}
+
+export function findTitle(id: string): Title | undefined {
+    byId ??= new Map(loadCatalog().map(({ item }) => [item.id, item]));
+    return byId.get(id);
 }

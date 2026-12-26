@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -7,7 +7,13 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+const display = Bricolage_Grotesque({
+  variable: "--font-display",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mobay.vercel.app"),
   title: "Mobay | Movies, series and anime",
   description: "Find your next movie, series or anime. Search by title, person or plot, or browse top rated and popular titles.",
   keywords: ["movies", "series", "anime", "recommendations", "films", "mobay"],
@@ -37,7 +43,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://s4.anilist.co" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${inter.variable} antialiased`}>
+      <body className={`${inter.variable} ${display.variable} antialiased`}>
         {children}
       </body>
     </html>

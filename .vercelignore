@@ -1,0 +1,6 @@
+# The raw scrapes the merged CSVs were made from; the site never reads them
+Data/*/advanced_*.csv
+Data/*/imdb_*.csv
+.idea
+node_modules
+.next

@@ -44,7 +44,7 @@ html.dark {
 body {
   background-color: var(--background);
   color: var(--text-main);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
 .text-main {
@@ -74,9 +74,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
-  background-color: color-mix(in srgb, var(--background) 92%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-color: var(--background);
   border-bottom: 1px solid var(--border);
 }
 
@@ -276,9 +274,26 @@ body {
 }
 
 .title-card {
-  display: block;
+  position: relative;
   min-width: 0;
   border-radius: 6px;
+}
+
+/* Stretches the title's link over the whole card */
+.title-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+}
+
+.title-link:focus-visible {
+  outline: none;
+}
+
+.title-link:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .title-poster {
@@ -313,13 +328,13 @@ body {
 
 @media (hover: hover) {
   .title-card:hover .title-overlay,
-  .title-card:focus-visible .title-overlay {
+  .title-card:has(.title-link:focus-visible) .title-overlay {
     opacity: 1;
   }
 
   /* Otherwise a placeholder's title shows through behind the plot */
   .title-card:hover .poster-placeholder > *,
-  .title-card:focus-visible .poster-placeholder > * {
+  .title-card:has(.title-link:focus-visible) .poster-placeholder > * {
     visibility: hidden;
   }
 }
@@ -387,8 +402,7 @@ body {
   gap: 0.5rem;
   padding: 1rem;
   text-align: center;
-  background: linear-gradient(165deg, var(--surface-2) 0%, var(--surface) 100%);
-  border: 1px solid var(--border);
+  background: linear-gradient(165deg, hsl(var(--hue, 40) 32% 30%) 0%, hsl(var(--hue, 40) 38% 14%) 100%);
   border-radius: 6px;
 }
 
@@ -396,7 +410,7 @@ body {
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--text-main);
+  color: #FFFFFF;
   display: -webkit-box;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
@@ -405,7 +419,7 @@ body {
 
 .poster-placeholder-year {
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.75);
 }
 
 /* ---------------------------------------------------------------- Loading and entry */
@@ -446,26 +460,445 @@ body {
   }
 }
 
-.describe-input {
-  width: 100%;
-  min-height: 4.5rem;
-  padding: 0.8rem 1rem;
-  font-size: 1rem;
-  line-height: 1.5;
+.theme-moon,
+html.dark .theme-sun {
+  display: block;
+}
+
+.theme-sun,
+html.dark .theme-moon {
+  display: none;
+}
+
+.nav-count {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 999px;
+  color: var(--button-text);
+  background-color: var(--button-bg);
+}
+
+.section-title {
+  font-family: var(--font-display), var(--font-inter), sans-serif;
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.tag {
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--text-main);
   background-color: var(--surface-2);
-  border: 1px solid transparent;
-  border-radius: 8px;
-  resize: vertical;
-  transition: border-color 0.15s ease;
+  border-radius: 6px;
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.with-icon svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- Hero: always dark, like a cinema */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  color: #F4F1EA;
+  background-color: #0B0C0F;
+}
+
+.wall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 62% 78% at 50% 52%, rgba(11, 12, 15, 0.93) 30%, rgba(11, 12, 15, 0.5) 100%),
+    linear-gradient(to bottom, rgba(11, 12, 15, 0.25) 55%, #0B0C0F 100%);
+}
+
+.wall-columns {
+  position: absolute;
+  inset: -30% -6%;
+  display: flex;
+  gap: 14px;
+  transform: rotate(-7deg);
+}
+
+.wall-column {
+  flex: 1 0 118px;
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  animation: drift var(--drift, 80s) linear infinite;
+}
+
+.wall-column:nth-child(even) {
+  animation-direction: reverse;
+}
+
+/* The gap is a margin, so half the column is exactly one set of posters */
+.wall-column img {
+  width: 100%;
+  margin-bottom: 14px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+@keyframes drift {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+.hero-inner {
+  position: relative;
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 8vw, 6rem) 1rem clamp(2.5rem, 6vw, 4.5rem);
+  text-align: center;
+}
+
+.hero-title {
+  font-family: var(--font-display), var(--font-inter), sans-serif;
+  font-size: clamp(2.1rem, 6vw, 3.9rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.hero-sub {
+  max-width: 34rem;
+  margin: 1rem auto 1.75rem;
+  color: rgba(244, 241, 234, 0.78);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.describe {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  text-align: left;
+  background-color: #FFFFFF;
+  border-radius: 14px;
+}
+
+.describe:focus-within {
+  outline: 3px solid #F2B33D;
+  outline-offset: 2px;
+}
+
+.describe-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.4rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  color: #16161A;
+  resize: none;
 }
 
 .describe-input::placeholder {
-  color: var(--text-muted);
+  color: #6A6A74;
 }
 
 .describe-input:focus {
   outline: none;
-  border-color: var(--text-muted);
 }
 
+.describe .describe-button {
+  flex-shrink: 0;
+  padding: 0.8rem 1.4rem;
+  color: #16161A;
+  background-color: #F2B33D;
+}
+
+.hero-examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+
+.hero-examples .chip {
+  color: #F4F1EA;
+  background-color: rgba(11, 12, 15, 0.7);
+  border-color: rgba(244, 241, 234, 0.28);
+}
+
+.hero-examples .chip:hover {
+  background-color: rgba(244, 241, 234, 0.16);
+}
+
+/* Clears the sticky header when a search scrolls the results into view */
+.results {
+  scroll-margin-top: 4.5rem;
+}
+
+@media (max-width: 767px) {
+  .results {
+    scroll-margin-top: 6.5rem;
+  }
+
+  .describe {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .describe-input {
+    flex: none;
+    min-height: 5.2rem;
+  }
+
+  .hero-examples .chip {
+    font-size: 0.78rem;
+    white-space: normal;
+  }
+}
+
+/* ---------------------------------------------------------------- Shelves */
+
+.shelf {
+  margin-top: 2.5rem;
+}
+
+.shelf-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.shelf-more {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.shelf-more:hover {
+  color: var(--text-main);
+  text-decoration: underline;
+}
+
+.shelf-arrows {
+  display: none;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+@media (hover: hover) and (min-width: 768px) {
+  .shelf-arrows {
+    display: flex;
+  }
+}
+
+.shelf-arrows button {
+  padding: 0.4rem;
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.shelf-arrows button:hover {
+  background-color: var(--surface-2);
+}
+
+.shelf-arrows svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* The padding leaves room for the hover ring, which overflow would cut off */
+.shelf-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(132px, 38vw, 184px);
+  gap: 1rem;
+  margin: 0 -4px;
+  padding: 4px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 4px;
+}
+
+.shelf-row > * {
+  scroll-snap-align: start;
+}
+
+/* ---------------------------------------------------------------- Save button */
+
+.save-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 2;
+  padding: 0.5rem;
+  color: #FFFFFF;
+  background-color: rgba(11, 12, 15, 0.72);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.save-button svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.save-button.saved {
+  color: #F2B33D;
+}
+
+@media (hover: hover) {
+  .save-button:not(.saved) {
+    opacity: 0;
+  }
+
+  .title-card:hover .save-button,
+  .save-button:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- Title page */
+
+.detail {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+.detail-backdrop {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  max-width: none;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(48px) saturate(1.3);
+  opacity: 0.28;
+}
+
+.detail-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 2.5rem;
+}
+
+.detail-poster {
+  width: min(58vw, 240px);
+}
+
+@media (min-width: 768px) {
+  .detail-inner {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 3rem;
+    padding: 3.5rem 2rem;
+  }
+
+  .detail-poster {
+    width: 100%;
+  }
+}
+
+.detail-poster {
+  align-self: start;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+.detail-kind {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.detail-title {
+  margin-top: 0.35rem;
+  font-family: var(--font-display), var(--font-inter), sans-serif;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--text-main);
+  text-wrap: balance;
+}
+
+.detail-rating {
+  margin-top: 0.9rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--rating);
+}
+
+.detail-rating small {
+  margin-left: 0.6rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.detail-plot {
+  max-width: 42rem;
+  margin-top: 1rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--text-main);
+}
+
+.detail-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem 2rem;
+  max-width: 46rem;
+  margin-top: 2rem;
+  font-size: 0.92rem;
+}
+
+.detail-facts dt {
+  color: var(--text-muted);
+}
+
+.detail-facts dd {
+  margin-top: 0.15rem;
+  color: var(--text-main);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-column {
+    animation: none;
+  }
+
+  .save-button {
+    transition: none;
+  }
+}

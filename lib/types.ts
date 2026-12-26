@@ -35,3 +35,19 @@ export interface Title {
     episodes?: number;
     status?: string;
 }
+
+export interface FilterOptions {
+    genres: string[];
+    years: string[];
+    totalMovies: number;
+    typeCounts: Record<TitleType, number>;
+    mpaRatings: string[];
+}
+
+// A row of titles on the front page
+export interface Shelf {
+    label: string;
+    // Query string that opens the full list, e.g. "type=anime&sort=votes"
+    more: string;
+    titles: Title[];
+}

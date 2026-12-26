@@ -2,6 +2,11 @@
 
 Search movies, TV series and anime by title, person, genre or plot, or describe what you feel like watching ("a cozy series about friends running a restaurant") and get matching titles. Built with Next.js.
 
+- **Describe it:** free-text search that matches on meaning, with filters read out of the sentence ("not scary", "after 2010", "rated 8+")
+- **Title pages:** plot, cast, rating and "More like this", picked by comparing plots
+- **Watchlist:** saved in the visitor's own browser, no account needed
+- **Links that work:** every search is in the address bar, so it can be shared and Back returns to it
+
 ## Getting started
 
 ```bash
@@ -10,6 +15,8 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+Run the checks with `npm test` and `npm run lint`.
 
 ## Data
 
@@ -57,6 +64,7 @@ The box at the top of the page takes a free-text description and matches it agai
 - `Data/embeddings/` holds one vector per title (about 25 MB).
 - Words like "series", "after 2010", "80s" or "rated 7+" become filters.
 - The first search after the server starts takes a few seconds while the model loads; later ones take well under a second.
+- The model's runtime is listed by hand in `next.config.ts`, because the build can't see that it's needed. Without it the live site falls back to matching words.
 - If the vectors are missing, it falls back to matching the words you typed.
 
 After `npm run update-data`, rebuild the vectors and commit them:

@@ -1,8 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { loadCatalog, type IndexedTitle } from './catalog';
+import { findTitle, loadCatalog, type IndexedTitle } from './catalog';
 import { DIMENSIONS, MODEL_DIR, MODEL_ID } from './embedding-config';
-import type { Title, TitleType } from './types';
+import { parseIntent, type Intent } from './intent';
+import type { Title } from './types';
 
 // Finds titles from a free-text description ("a slow, sad sci-fi about memory, nothing
 // too old"). The description is embedded with a small local model and compared with
@@ -19,97 +20,6 @@ export interface DescribeResult {
     mode: 'semantic' | 'keyword';
     // What was understood from the description, e.g. ["Series", "After 2010"]
     understood: string[];
-}
-
-interface Intent {
-    type: TitleType | null;
-    yearFrom: number | null;
-    yearTo: number | null;
-    minRating: number | null;
-    genres: string[];
-    understood: string[];
-}
-
-// Words people use for a genre, beyond the genre's own name
-const GENRE_ALIASES: Record<string, string> = {
-    scary: 'Horror',
-    creepy: 'Horror',
-    funny: 'Comedy',
-    hilarious: 'Comedy',
-    'sci fi': 'Sci-Fi',
-    scifi: 'Sci-Fi',
-    'science fiction': 'Sci-Fi',
-    'love story': 'Romance',
-    romantic: 'Romance',
-    detective: 'Mystery',
-    heist: 'Crime',
-    gangster: 'Crime',
-    spy: 'Action',
-    'martial arts': 'Action',
-    cartoon: 'Animation',
-    war: 'War',
-    superhero: 'Action',
-};
-
-function parseIntent(text: string, genres: string[]): Intent {
-    const lower = text.toLowerCase();
-    const intent: Intent = { type: null, yearFrom: null, yearTo: null, minRating: null, genres: [], understood: [] };
-    const thisYear = new Date().getFullYear();
-
-    if (/\b(anime|manga)\b/.test(lower)) intent.type = 'anime';
-    else if (/\b(series|tv shows?|shows?|sitcoms?|miniseries|seasons?|episodes?)\b/.test(lower)) intent.type = 'series';
-    else if (/\b(movies?|films?|flicks?)\b/.test(lower)) intent.type = 'movie';
-    if (intent.type) intent.understood.push({ movie: 'Movies', series: 'Series', anime: 'Anime' }[intent.type]);
-
-    // Decades: "90s", "1990s", "the eighties" is left to the embedding
-    const decade = lower.match(/\b(?:(19|20)(\d)0|(\d)0)'?s\b/);
-    const after = lower.match(/\b(?:after|since|newer than|from)\s+(?:the\s+year\s+)?((?:19|20)\d{2})\b/);
-    const before = lower.match(/\b(?:before|older than|until|prior to)\s+((?:19|20)\d{2})\b/);
-    const inYear = lower.match(/\b(?:in|from|released in)\s+((?:19|20)\d{2})\b/);
-    if (decade) {
-        const start = decade[1] ? parseInt(`${decade[1]}${decade[2]}0`) : parseInt(decade[3]) >= 3 ? 1900 + parseInt(decade[3]) * 10 : 2000 + parseInt(decade[3]) * 10;
-        intent.yearFrom = start;
-        intent.yearTo = start + 9;
-        intent.understood.push(`${start}s`);
-    } else if (before) {
-        intent.yearTo = parseInt(before[1]) - 1;
-        intent.understood.push(`Before ${before[1]}`);
-    } else if (after && /\b(after|since|newer than)\b/.test(after[0])) {
-        intent.yearFrom = parseInt(after[1]);
-        intent.understood.push(`After ${after[1]}`);
-    } else if (inYear) {
-        intent.yearFrom = intent.yearTo = parseInt(inYear[1]);
-        intent.understood.push(inYear[1]);
-    } else if (/\b(recent|latest|brand new|modern|nothing too old|not too old|new)\b/.test(lower)) {
-        intent.yearFrom = thisYear - 10;
-        intent.understood.push('Recent');
-    } else if (/\b(old school|old-school|vintage|golden age)\b/.test(lower)) {
-        intent.yearTo = 1985;
-        intent.understood.push('Before 1986');
-    }
-
-    const rated = lower.match(/\b(\d(?:\.\d)?)\s*\+|\brated\s+(?:above|over|at least)?\s*(\d(?:\.\d)?)\b|\b(?:above|over|at least)\s+(\d(?:\.\d)?)\s+(?:stars?|rating)/);
-    const ratedValue = rated ? parseFloat(rated[1] ?? rated[2] ?? rated[3]) : NaN;
-    if (Number.isFinite(ratedValue) && ratedValue >= 1 && ratedValue <= 10) {
-        intent.minRating = ratedValue;
-    } else if (/\b(highly rated|well rated|well-rated|acclaimed|critically|award[- ]winning|masterpiece|top rated|best)\b/.test(lower)) {
-        intent.minRating = 7;
-    }
-    if (intent.minRating) intent.understood.push(`${intent.minRating}+ rated`);
-
-    // Genres named outright or by a common word; these boost rather than filter
-    const found = new Set<string>();
-    for (const genre of genres) {
-        if (new RegExp(`(?<![\\p{L}\\p{N}])${genre.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(lower)) found.add(genre);
-    }
-    for (const [word, genre] of Object.entries(GENRE_ALIASES)) {
-        if (lower.includes(word) && genres.includes(genre)) found.add(genre);
-    }
-    intent.genres = [...found].slice(0, 3);
-    intent.understood.push(...intent.genres);
-    intent.understood = [...new Set(intent.understood)];
-
-    return intent;
 }
 
 // --- Semantic index ---------------------------------------------------------
@@ -162,6 +72,7 @@ function loadEmbedder(): Promise<Embedder> {
 
 function passesFilters(title: Title, intent: Intent): boolean {
     if (intent.type && title.type !== intent.type) return false;
+    if (intent.avoid.length > 0 && title.genres.some(g => intent.avoid.includes(g))) return false;
     const year = parseInt(title.year);
     if (intent.yearFrom !== null && !(year >= intent.yearFrom)) return false;
     if (intent.yearTo !== null && !(year <= intent.yearTo)) return false;
@@ -169,11 +80,14 @@ function passesFilters(title: Title, intent: Intent): boolean {
     return true;
 }
 
-// Small nudges so that, between equally good matches, well-liked and well-known titles come first
+// Plots on the same subject score within about 0.1 of each other, so how well known and
+// well liked a title is decides between them: 1M votes adds 0.15, 1K adds 0.075
 function qualityBoost(title: Title, intent: Intent): number {
     const wanted = new Set(intent.genres);
     const genreHits = title.genres.filter(g => wanted.has(g)).length;
-    return genreHits * 0.04 + ((title.rating ?? 6) - 6) * 0.008 + Math.log10(title.votes + 1) * 0.006;
+    // Hardly anyone has seen it: unreleased, or too obscure to recommend without a close match
+    const unproven = title.rating === null || title.votes < 100 ? -0.06 : 0;
+    return unproven + genreHits * 0.03 + ((title.rating ?? 5.5) - 6) * 0.015 + Math.log10(title.votes + 1) * 0.025;
 }
 
 function rankSemantic(catalog: IndexedTitle[], index: Index, query: Float32Array, intent: Intent): Title[] {
@@ -188,6 +102,37 @@ function rankSemantic(catalog: IndexedTitle[], index: Index, query: Float32Array
         scored.push({ title, score: dot / 127 + qualityBoost(title, intent) });
     }
     return scored.sort((a, b) => b.score - a.score).slice(0, RESULTS).map(s => s.title);
+}
+
+// Titles whose plots are closest in meaning to this one. Only compares stored vectors,
+// so it doesn't need the model.
+export async function similarTitles(id: string, limit = 12): Promise<Title[]> {
+    const index = await loadIndex();
+    const row = index?.rows.get(id);
+    const catalog = loadCatalog();
+    const self = findTitle(id);
+    if (!index || row === undefined || !self) return [];
+
+    const own = index.vectors.subarray(row * DIMENSIONS, (row + 1) * DIMENSIONS);
+    const genres = new Set(self.genres);
+    const scored: { title: Title; score: number }[] = [];
+    for (const { item: title } of catalog) {
+        const other = index.rows.get(title.id);
+        // A same-named remake or a double entry isn't a recommendation
+        if (other === undefined || title.id === id || title.title === self.title) continue;
+        let dot = 0;
+        const offset = other * DIMENSIONS;
+        for (let d = 0; d < DIMENSIONS; d++) dot += index.vectors[offset + d] * own[d];
+        const shared = title.genres.filter(g => genres.has(g)).length;
+        const score =
+            dot / (127 * 127) +
+            Math.min(shared, 4) * 0.02 +
+            (title.type === self.type ? 0.03 : 0) +
+            ((title.rating ?? 5.5) - 6) * 0.012 +
+            Math.log10(title.votes + 1) * 0.015;
+        scored.push({ title, score });
+    }
+    return scored.sort((a, b) => b.score - a.score).slice(0, limit).map(s => s.title);
 }
 
 const STOP_WORDS = new Set([

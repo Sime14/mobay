@@ -1,5 +1,5 @@
 {
-  "name": "nextjs-temp",
+  "name": "mobay",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test test/*.test.mjs",
     "update-data": "node scripts/update-data.mjs",
     "build-embeddings": "node scripts/build-embeddings.mjs"
   },
