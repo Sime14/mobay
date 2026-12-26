@@ -137,6 +137,22 @@ function loadCatalogFile(file: string): Title[] {
     }
 }
 
+// Posters that scripts/fetch-posters.mjs looked up for films TMDB's own lists didn't
+// include: { "tt0111161": "/path.jpg" }, or "" when TMDB has none
+function addPosters(titles: Title[]): Title[] {
+    const file = path.join(DATA_DIR, 'tmdb', 'posters.json');
+    if (!fs.existsSync(file)) return titles;
+    try {
+        const posters: Record<string, string> = JSON.parse(fs.readFileSync(file, 'utf-8'));
+        for (const title of titles) {
+            if (!title.poster && posters[title.id]) title.poster = `https://image.tmdb.org/t/p/w342${posters[title.id]}`;
+        }
+    } catch (error) {
+        console.error('Skipping unreadable posters.json:', error);
+    }
+    return titles;
+}
+
 // Adds TMDB/AniList titles to the IMDb ones. A TMDB movie that is already in the
 // CSVs (same IMDb id) only fills in what the CSV lacks, such as the poster; the
 // IMDb rating and votes are kept since they come from far more voters
@@ -176,7 +192,7 @@ export function loadCatalog(): IndexedTitle[] {
     if (cache) return cache;
     try {
         const extra = CATALOG_FILES.flatMap(loadCatalogFile);
-        cache = mergeCatalogs(loadCsvTitles(), extra).map(index);
+        cache = addPosters(mergeCatalogs(loadCsvTitles(), extra)).map(index);
         return cache;
     } catch (error) {
         console.error('Error loading catalog:', error);

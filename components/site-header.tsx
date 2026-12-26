@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import type { MouseEvent } from 'react';
+import { LogoMark } from '@/components/logo';
 import { useWatchlist } from '@/lib/watchlist';
 import type { TitleType } from '@/lib/types';
 
@@ -48,6 +49,7 @@ export function SiteHeader({ type = null, watchlist = false, query, onQueryChang
     <header className="site-header">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center gap-x-8 gap-y-2">
         <Link href="/" className="wordmark" onClick={e => inPlace(e, onHome)}>
+          <LogoMark className="wordmark-icon" />
           Mobay
         </Link>
 

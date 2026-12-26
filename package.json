@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "node --test test/*.test.mjs",
     "update-data": "node scripts/update-data.mjs",
+    "fetch-posters": "node --env-file-if-exists=.env.local scripts/fetch-posters.mjs",
     "build-embeddings": "node scripts/build-embeddings.mjs"
   },
   "dependencies": {

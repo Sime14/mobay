@@ -51,6 +51,10 @@ TMDB_API_KEY=<your key> npm run update-data
 - Each catalog is written only once it has downloaded completely, so a failed run keeps the previous files.
 - Behind an HTTP proxy, add `NODE_USE_ENV_PROXY=1` (Node 22.21 or later), because Node's built-in `fetch` ignores `HTTPS_PROXY` otherwise.
 
+### Posters for the older films
+
+`npm run update-data` only gets the most-voted films of each year. `npm run fetch-posters` looks up the poster of every other film by its IMDb id and writes `Data/tmdb/posters.json`. It reads `TMDB_API_KEY` from `.env.local`, starts with the best-known films, saves as it goes and carries on where it stopped.
+
 After refreshing, commit the files in `Data/tmdb/` and `Data/anilist/` so the deployed site serves them.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.

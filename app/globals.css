@@ -84,11 +84,20 @@ body {
 }
 
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display), var(--font-inter), sans-serif;
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--text-main);
   cursor: pointer;
+}
+
+.wordmark-icon {
+  width: 1.9rem;
+  height: 1.9rem;
 }
 
 .nav-tab {
@@ -391,35 +400,43 @@ body {
   color: var(--rating);
 }
 
-/* For titles without a poster: the name set in type, like a plain cover */
+/* For titles without a poster: a cover set in type, coloured by genre */
 .poster-placeholder {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 1rem;
-  text-align: center;
-  background: linear-gradient(165deg, hsl(var(--hue, 40) 32% 30%) 0%, hsl(var(--hue, 40) 38% 14%) 100%);
-  border-radius: 6px;
+  padding: 11% 10%;
+  color: #FFFFFF;
+  background:
+    radial-gradient(circle at 88% 90%, hsl(var(--hue, 40) 62% 46%) 0 31%, transparent 31.4%),
+    linear-gradient(160deg, hsl(var(--hue, 40) 45% 26%) 0%, hsl(var(--hue, 40) 50% 13%) 100%);
+}
+
+.poster-placeholder-genre {
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.8;
 }
 
 .poster-placeholder-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  line-height: 1.3;
-  color: #FFFFFF;
+  margin-top: 0.35rem;
+  font-family: var(--font-display), var(--font-inter), sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 6;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
 .poster-placeholder-year {
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.75);
+  margin-top: auto;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------- Loading and entry */

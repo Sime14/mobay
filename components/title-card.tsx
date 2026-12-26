@@ -48,6 +48,7 @@ export function Poster({ title, priority }: { title: Title; priority: boolean })
   }
   return (
     <div className="poster-placeholder" style={{ '--hue': placeholderHue(title) } as CSSProperties} aria-hidden="true">
+      {title.genres[0] && <span className="poster-placeholder-genre">{title.genres[0]}</span>}
       <span className="poster-placeholder-title">{title.title}</span>
       <span className="poster-placeholder-year">{title.year}</span>
     </div>
